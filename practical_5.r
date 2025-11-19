@@ -91,12 +91,12 @@ c(1, RR_E[-1])
 
 # Exercise  3
 
-data2 <-read_dta("brucellosis.dta")
+data2 <-na.omit(read_dta("brucellosis.dta")) # data has NA so you have to ommit them! because poisson regression would not be correct, but not anymore since they updated the glm!:)
 model_br <- glm(
-  cases ~ 1 + offset(log(totpop)) + caprev + shprev + goprev,
+  cases ~ 1 + offset(log(totpop)) + caprev + shprev + goprev, # you can make every variable from -1 to 1 with scale(caprev) etc. It is easier to compare
   family = "poisson",
   data = data2
-); summary(model_br)
+); summary(model_br); anova(model_br, test = "Chisq")
 # b)
 # In Poisson regression, one key assumption is that the variance equals the mean. 
 # If the variance of the outcome is larger than the mean, the data are overdispersed.
@@ -110,13 +110,16 @@ library(MASS)
 model_nb <- glm.nb(
   cases ~ caprev + shprev + goprev + offset(log(totpop)),
   data = data2
-); summary(model_nb)
+); summary(model_nb); anova(model_nb, test = "Chisq") # only cattle is significant in negative binomial
+confint.default(model_nb, level = 0.95)
+
 
 
 library(lme4)
 # Fit Poisson GLMM with random intercept for region
 model_poisson_re <- glmer(
-  cases ~ caprev + shprev + goprev + offset(log(totpop)) + (1 | region),
+  cases ~ caprev + offset(log(totpop)) + (1 | region),
   family = poisson(link = "log"),
   data = data2
 ); summary(model_poisson_re)
+1-pchisq(122.6,9)
